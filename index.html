@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<title>CypherStorm-X</title>
+
+<!-- ===== THREE.JS ===== -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Courier New,monospace}
+body{background:#000;color:#00ff88;overflow:hidden}
+
+/* ===== LOADER ===== */
+#loader{
+    position:fixed;
+    inset:0;
+    background:#000;
+    z-index:999;
+}
+canvas{display:block}
+
+/* ===== TOP LINE ===== */
+#top-line{height:4px;background:#00ff44;box-shadow:0 0 20px #00ff44}
+
+/* ===== PIXEL TEXT ===== */
+#pixel-text{
+    text-align:center;
+    margin:18px;
+    letter-spacing:3px;
+    animation:flicker 1.5s infinite;
+}
+@keyframes flicker{50%{opacity:.6}}
+
+/* ===== STRIP PANEL ===== */
+#strip-panel{
+    width:90%;height:130px;margin:0 auto 20px;
+    background:repeating-linear-gradient(
+        -45deg,
+        rgba(0,255,120,.2),
+        rgba(0,255,120,.2) 12px,
+        rgba(0,0,0,.9) 12px,
+        rgba(0,0,0,.9) 24px
+    );
+    border:1px solid #00ff88;
+    box-shadow:0 0 30px rgba(0,255,120,.4);
+}
+
+/* ===== MENU ===== */
+#menu{
+    width:90%;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+}
+.tool{
+    height:55px;
+    border:1px solid #00ff88;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    transition:.2s;
+}
+.tool:hover{background:#00ff88;color:#000;box-shadow:0 0 20px #00ff88}
+
+/* ===== CIPHER ===== */
+#cipher{
+    width:90%;
+    margin:20px auto;
+    border:1px solid #00ff88;
+    padding:15px;
+}
+textarea{
+    width:100%;height:70px;
+    background:#000;color:#00ff88;
+    border:1px solid #00ff88;
+    margin-bottom:10px;
+}
+button{
+    background:#000;color:#00ff88;
+    border:1px solid #00ff88;
+    padding:8px 15px;
+    cursor:pointer;
+}
+button:hover{background:#00ff88;color:#000}
+
+/* ===== FOOTER ===== */
+#identity{
+    position:absolute;
+    bottom:12px;
+    width:100%;
+    text-align:center;
+    font-size:13px;
+    opacity:.7;
+}
+
+/* ===== SCANLINES ===== */
+body::after{
+    content:"";position:fixed;inset:0;
+    background:repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,.03),
+        rgba(255,255,255,.03) 1px,
+        transparent 1px,
+        transparent 3px
+    );
+    pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ===== LOADER ===== -->
+<div id="loader"></div>
+
+<div id="top-line"></div>
+
+<div id="pixel-text">INITIALIZING CYPHERSTORM-X...</div>
+
+<div id="strip-panel"></div>
+
+<div id="menu">
+<script>
+for(let i=1;i<=17;i++){
+    document.write(`<div class="tool">ابزار ${i}</div>`)
+}
+</script>
+</div>
+
+<div id="cipher">
+    <textarea id="input" placeholder="TEXT INPUT"></textarea>
+    <button onclick="encode()">ENCODE</button>
+    <button onclick="decode()">DECODE</button>
+    <textarea id="output" placeholder="OUTPUT"></textarea>
+</div>
+
+<div id="identity">◆ Faraz Mystic ◆</div>
+
+<script>
+/* ===== FICTIONAL CIPHER ===== */
+function encode(){
+    let t=input.value;
+    output.value=btoa(unescape(encodeURIComponent(t.split('').reverse().join(''))));
+}
+function decode(){
+    let t=output.value;
+    input.value=decodeURIComponent(escape(atob(t))).split('').reverse().join('');
+}
+
+/* ===== THREE.JS LOADER ===== */
+let scene=new THREE.Scene();
+let camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,1000);
+camera.position.z=5;
+
+let renderer=new THREE.WebGLRenderer({alpha:true});
+renderer.setSize(innerWidth,innerHeight);
+document.getElementById("loader").appendChild(renderer.domElement);
+
+/* Core */
+let core=new THREE.Mesh(
+    new THREE.SphereGeometry(1,32,32),
+    new THREE.MeshBasicMaterial({color:0x880000})
+);
+scene.add(core);
+
+/* Rings */
+let rings=[];
+[0x00ffff,0xff00ff,0x00ff00].forEach((c,i)=>{
+    let r=new THREE.Mesh(
+        new THREE.TorusGeometry(1.8+i*.4,.04,16,100),
+        new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.7})
+    );
+    scene.add(r);rings.push(r);
+});
+
+/* Particles */
+let geo=new THREE.BufferGeometry();
+let pos=[];
+for(let i=0;i<600;i++){
+    pos.push((Math.random()-0.5)*20,(Math.random()-0.5)*20,(Math.random()-0.5)*20);
+}
+geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+let particles=new THREE.Points(
+    geo,new THREE.PointsMaterial({color:0xff0000,size:.03})
+);
+scene.add(particles);
+
+function animate(){
+    requestAnimationFrame(animate);
+    core.scale.setScalar(1+Math.sin(Date.now()*0.004)*.1);
+    rings.forEach((r,i)=>r.rotation.x+=.002+i*.001);
+    particles.rotation.y+=.001;
+    renderer.render(scene,camera);
+}
+animate();
+
+/* ===== API ===== */
+const NEO2={
+    hide:()=>loader.style.display="none",
+    show:()=>loader.style.display="block"
+}
+setTimeout(()=>NEO2.hide(),4000);
+
+onresize=()=>{
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+}
+</script>
+
+</body>
+</html>
